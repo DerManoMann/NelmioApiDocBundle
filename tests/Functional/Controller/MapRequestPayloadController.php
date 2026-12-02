@@ -12,7 +12,6 @@
 namespace Nelmio\ApiDocBundle\Tests\Functional\Controller;
 
 use Nelmio\ApiDocBundle\SpecPoC\Attributes\ContentModel;
-use Nelmio\ApiDocBundle\SpecPoC\Attributes\RefModel;
 use Nelmio\ApiDocBundle\Tests\Functional\Entity\Article81;
 use Nelmio\ApiDocBundle\Tests\Functional\Entity\EntityWithNullableSchemaSet;
 use Nelmio\ApiDocBundle\Tests\Functional\Entity\SymfonyConstraintsWithValidationGroups;
@@ -54,7 +53,7 @@ class MapRequestPayloadController
     #[OA\RequestBody(
         description: 'Request body description',
         content: new OA\MediaType\Json(
-            ref: new RefModel(Article81::class)
+            ref: Article81::class
         ),
     )]
     #[OA\Response(response: '200', description: '')]

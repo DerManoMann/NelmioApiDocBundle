@@ -9,8 +9,8 @@ final class ContentModel extends OA\MediaType\Json
 {
     public function __construct(string $of)
     {
-        // OA\MediaType has no ref; the Json shortcut does. RefModel, so that
-        // ModelAugmenter collects the class while resolving the ref.
-        parent::__construct(ref: new RefModel($of));
+        // OA\MediaType has no ref; the Json shortcut does. A class name as ref is
+        // resolved like any other reference: by a resolver.
+        parent::__construct(ref: $of);
     }
 }
