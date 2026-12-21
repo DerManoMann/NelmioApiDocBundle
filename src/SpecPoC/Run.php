@@ -7,6 +7,7 @@ use Nelmio\ApiDocBundle\Tests\Functional\Controller\InvoiceDocumentController;
 use Nelmio\ApiDocBundle\Tests\Functional\Controller\InvokableController;
 use Nelmio\ApiDocBundle\Tests\Functional\Controller\MapQueryParameterController;
 use Nelmio\ApiDocBundle\Tests\Functional\Controller\MapRequestPayloadController;
+use Nelmio\ApiDocBundle\Tests\Functional\Controller\SerializeController;
 use OpenApi\Builder;
 use ReflectionClass;
 use Symfony\Component\Console\Logger\ConsoleLogger;
@@ -31,6 +32,7 @@ class Run
             InvoiceDocumentController::class,
             InvokableController::class,
             MapRequestPayloadController::class,
+            SerializeController::class,
         ];
 
         foreach ($controllers as $className) {

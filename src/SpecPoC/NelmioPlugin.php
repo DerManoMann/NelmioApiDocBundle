@@ -8,6 +8,7 @@ use Nelmio\ApiDocBundle\SpecPoC\Translators\ClassRouteTranslator;
 use Nelmio\ApiDocBundle\SpecPoC\Translators\MapQueryParameterTranslator;
 use Nelmio\ApiDocBundle\SpecPoC\Translators\MapRequestPayloadTranslator;
 use Nelmio\ApiDocBundle\SpecPoC\Translators\MethodRouteTranslator;
+use Nelmio\ApiDocBundle\SpecPoC\Translators\SerializeTranslator;
 use OpenApi\Augmenter;
 use OpenApi\Builder\Hooks;
 use OpenApi\Contracts\PluginInterface;
@@ -39,6 +40,7 @@ class NelmioPlugin implements PluginInterface
                     ->add(new MethodRouteTranslator())
                     ->add(new MapQueryParameterTranslator())
                     ->add(new MapRequestPayloadTranslator())
+                    ->add(new SerializeTranslator())
                 )
             )
             ->withResolver(fn (Resolver $resolver) => $resolver
