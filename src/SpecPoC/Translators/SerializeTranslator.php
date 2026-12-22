@@ -3,9 +3,10 @@
 namespace Nelmio\ApiDocBundle\SpecPoC\Translators;
 
 use OpenApi\Assembler\AbstractAttributeTranslator;
+use OpenApi\Contracts\TypeResolverAwareInterface;
 use OpenApi\Spec as OA;
-use OpenApi\Type\SchemaType;
 use OpenApi\Type\TypeResolver;
+use OpenApi\Type\TypeResolverAwareTrait;
 use ReflectionAttribute;
 use ReflectionClass;
 use ReflectionClassConstant;
@@ -19,15 +20,18 @@ use Symfony\Component\HttpKernel\Attribute\Serialize;
  * Translate `#[Serialize]` on a controller method into the response it produces.
  *
  * The response nests into the method's operation like any spec attribute on the method. The body is
- * typed from the return type, read by swagger-php's type resolver (docblock included), and a class
- * becomes a reference that the resolvers describe. The serializer groups go on that reference as a
- * qualifier, so each set of groups is a component of its own.
+ * typed from the return type, docblock included, given to the schema as a type expression, so
+ * swagger-php types it as it types a property and a class becomes a reference that the resolvers
+ * describe. The serializer groups go on each such reference as a qualifier, so each set of groups is
+ * a component of its own.
  *
  * A response the method declares itself for the same status code is kept and only completed.
  */
-class SerializeTranslator extends AbstractAttributeTranslator
+class SerializeTranslator extends AbstractAttributeTranslator implements TypeResolverAwareInterface
 {
-    // translators are not handed the builder's type resolver, so this one makes its own
+    use TypeResolverAwareTrait;
+
+    // the builder's type resolver; a swagger-php that does not hand it to translators leaves it to a default
     protected ?TypeResolver $typeResolver = null;
 
     public function getAttributes(ReflectionClassConstant|ReflectionParameter|ReflectionMethod|ReflectionClass|ReflectionProperty $reflector): array
@@ -93,43 +97,14 @@ class SerializeTranslator extends AbstractAttributeTranslator
      */
     protected function bodySchema(ReflectionMethod $method, array $context): ?OA\Schema
     {
-        if (null === $method->getReturnType()) {
-            return null;
-        }
-
         $this->typeResolver ??= new TypeResolver();
-        $type = $this->typeResolver->resolve($method);
-        if (null === $type || null === $type->type && null === $type->oneOf || \in_array($type->type, ['void', 'never', 'null'], true)) {
+        $expression = $this->typeResolver->typeExpressionOf($method);
+        if (null === $expression || \in_array($expression, ['void', 'never', 'null'], true)) {
             return null;
         }
 
-        $qualifiers = isset($context['groups']) ? ['groups' => (array) $context['groups']] : null;
+        $qualifiers = isset($context['groups']) ? ['groups' => (array) $context['groups']] : [];
 
-        return $this->toSchema($type, $qualifiers);
-    }
-
-    /**
-     * @param array<string, mixed>|null $qualifiers
-     */
-    protected function toSchema(SchemaType $type, ?array $qualifiers): OA\Schema
-    {
-        if ($type->isRef()) {
-            $ref = new OA\Schema\Ref(ref: $type->type, qualifiers: $qualifiers);
-
-            return $type->nullable ? new OA\Schema(oneOf: [$ref], nullable: true) : $ref;
-        }
-
-        return new OA\Schema(
-            type: $type->type,
-            format: $type->format,
-            nullable: $type->nullable,
-            items: $type->items ? $this->toSchema($type->items, $qualifiers) : null,
-            additionalProperties: $type->additionalProperties instanceof SchemaType
-                ? $this->toSchema($type->additionalProperties, $qualifiers)
-                : $type->additionalProperties,
-            oneOf: null !== $type->oneOf
-                ? array_map(fn (SchemaType $member): OA\Schema => $this->toSchema($member, $qualifiers), $type->oneOf)
-                : null,
-        );
+        return (new OA\Schema())->setTypeExpression($expression, $qualifiers)->setReflector($method);
     }
 }

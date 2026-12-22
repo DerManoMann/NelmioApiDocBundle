@@ -12,6 +12,7 @@
 namespace Nelmio\ApiDocBundle\Tests\Functional\Controller;
 
 use Nelmio\ApiDocBundle\Tests\Functional\Entity\SerializeArticle;
+use Nelmio\ApiDocBundle\Tests\Functional\Entity\SerializePage;
 use OpenApi\Spec as OA;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\Serialize;
@@ -129,5 +130,15 @@ class SerializeController
     public function multipleMethods(): SerializeArticle
     {
         return new SerializeArticle();
+    }
+
+    /**
+     * @return SerializePage<SerializeArticle>
+     */
+    #[Route('/serialize_page', methods: ['GET'])]
+    #[Serialize(context: ['groups' => ['read']])]
+    public function page(): SerializePage
+    {
+        return new SerializePage();
     }
 }

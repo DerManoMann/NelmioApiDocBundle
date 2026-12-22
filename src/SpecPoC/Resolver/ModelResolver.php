@@ -4,9 +4,11 @@ namespace Nelmio\ApiDocBundle\SpecPoC\Resolver;
 
 use OpenApi\Assembler;
 use OpenApi\Contracts\KeyResolverInterface;
+use OpenApi\Contracts\TypeResolverAwareInterface;
 use OpenApi\Resolver\Concerns\KeyResolverTrait;
 use OpenApi\Spec as OA;
 use OpenApi\Specification\ComponentKey;
+use OpenApi\Type\TypeResolver;
 use Symfony\Component\Serializer\Attribute\Groups;
 
 /**
@@ -17,17 +19,29 @@ use Symfony\Component\Serializer\Attribute\Groups;
  * references, which bring that class back here.
  *
  * A `groups` qualifier, as `#[Serialize]` adds from its context, keeps the properties in one of those
- * serializer groups, and the namer names each such description apart.
+ * serializer groups, and the namer names each such description apart. Each property then takes its
+ * member's type as a type expression with the groups, so a class it names is described under them
+ * too, as the serializer would. A generic class under groups is copied here the same way, with its
+ * templates bound to the key's type arguments.
  * This is where nelmio's model describers would go: JMS, forms...
  */
-class ModelResolver implements KeyResolverInterface
+class ModelResolver implements KeyResolverInterface, TypeResolverAwareInterface
 {
     use KeyResolverTrait;
+
+    protected TypeResolver $typeResolver;
+
+    public function setTypeResolver(TypeResolver $typeResolver): static
+    {
+        $this->typeResolver = $typeResolver;
+
+        return $this;
+    }
 
     public function resolveKey(ComponentKey $key, Assembler $assembler): bool
     {
         $groups = $key->qualifiers['groups'] ?? null;
-        if ($key->typeArguments !== [] || array_diff_key($key->qualifiers, ['groups' => true]) !== []
+        if (($key->typeArguments !== [] && null === $groups) || array_diff_key($key->qualifiers, ['groups' => true]) !== []
             || (!class_exists($key->class) && !enum_exists($key->class))) {
             return false;
         }
@@ -40,7 +54,11 @@ class ModelResolver implements KeyResolverInterface
                 if (null !== $groups && !$this->inGroups($reflector, (array) $groups)) {
                     continue;
                 }
-                $schema->properties[] = (new OA\Property(property: $reflector->getName()))->setReflector($reflector);
+                $property = (new OA\Property(property: $reflector->getName()))->setReflector($reflector);
+                if (null !== $groups && null !== ($expression = $this->typeResolver->typeExpressionOf($reflector))) {
+                    $property->setTypeExpression($expression, $key->qualifiers);
+                }
+                $schema->properties[] = $property;
             }
         }
 
